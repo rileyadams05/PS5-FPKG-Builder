@@ -1,0 +1,157 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="PS5 FPKG Builder"
+           Manufacturer="Custom Build"
+           Version="1.0.3.0"
+           UpgradeCode="6F4C8E2A-9D31-4B7E-A512-3C8E7D1B4F90"
+           Scope="perMachine"
+           InstallerVersion="500"
+           Codepage="utf-8"
+           Compressed="yes">
+
+    <SummaryInformation Description="PS5 FPKG Builder 1.0.3 Installer"
+                        Manufacturer="Custom Build" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  Schedule="afterInstallInitialize" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Application icon for Add/Remove Programs and shortcuts -->
+    <Icon Id="AppIcon.ico" SourceFile="..\..\src\PS5FpkgBuilder\Assets\AppIcon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <!-- Default language property (selected via LanguageDlg, defaults to English) -->
+    <Property Id="APP_LANGUAGE" Value="en" Secure="yes" />
+    <Property Id="AUTOUPDATE" Secure="yes" />
+    <Property Id="INSTALLFOLDER_SET" Secure="yes" />
+
+    <!-- Preserve previous install directory during upgrades -->
+    <Property Id="PREVIOUS_INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="FindPreviousInstallFolder"
+                      Root="HKLM"
+                      Key="SOFTWARE\PS5 FPKG Builder"
+                      Name="InstallFolder"
+                      Type="raw"
+                      Bitness="always64" />
+    </Property>
+
+    <!-- Set default install directory to D:\Apps\PS5 FPKG Builder (or previous install folder on upgrade) -->
+    <SetDirectory Action="SetInstallFolderFromPrevious"
+                  Id="INSTALLFOLDER"
+                  Value="[PREVIOUS_INSTALLFOLDER]"
+                  Sequence="both"
+                  Condition="PREVIOUS_INSTALLFOLDER AND NOT INSTALLFOLDER_SET" />
+
+    <SetDirectory Action="SetDefaultInstallFolder"
+                  Id="INSTALLFOLDER"
+                  Value="D:\Apps\PS5 FPKG Builder"
+                  Sequence="both"
+                  Condition="NOT PREVIOUS_INSTALLFOLDER AND NOT Installed AND NOT INSTALLFOLDER_SET" />
+
+    <SetProperty Id="INSTALLFOLDER_SET"
+                 Value="1"
+                 After="SetDefaultInstallFolder"
+                 Sequence="both"
+                 Condition="NOT INSTALLFOLDER_SET" />
+
+    <!-- Directory layout -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="PS5 FPKG Builder" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="PS5 FPKG Builder" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Features -->
+    <Feature Id="ProductFeature" Title="PS5 FPKG Builder" Level="1">
+      <ComponentRef Id="MainExecutableComponent" />
+      <ComponentGroupRef Id="PublishedFiles" />
+      <ComponentRef Id="StartMenuShortcutComponent" />
+      <ComponentRef Id="DesktopShortcutComponent" />
+      <ComponentRef Id="RegistryMetadataComponent" />
+      <ComponentRef Id="RegistryLanguageChoiceComponent" />
+    </Feature>
+
+    <!-- Custom WiX UI (WixUI_InstallDir + Language Selection Dialog) -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <UIRef Id="CustomInstallDirUI" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+
+  </Package>
+
+  <!-- Main executable -->
+  <Fragment>
+    <Component Id="MainExecutableComponent" Directory="INSTALLFOLDER" Guid="A3C19F20-58D4-4E2B-9A41-1E7B8C0F2D11" Bitness="always64">
+      <File Id="MainExeFile"
+            Source="..\..\publish\win-x64\PS5 FPKG Builder.exe"
+            KeyPath="yes" />
+    </Component>
+  </Fragment>
+
+  <!-- Harvest all remaining published runtime files, native DLLs, tools, and config -->
+  <Fragment>
+    <ComponentGroup Id="PublishedFiles" Directory="INSTALLFOLDER">
+      <Files Include="..\..\publish\win-x64\**">
+        <Exclude Files="..\..\publish\win-x64\PS5 FPKG Builder.exe" />
+        <Exclude Files="..\..\publish\win-x64\PS5 FPKG Builder.pdb" />
+      </Files>
+    </ComponentGroup>
+  </Fragment>
+
+  <!-- Shortcuts -->
+  <Fragment>
+    <Component Id="StartMenuShortcutComponent" Directory="ApplicationProgramsFolder" Guid="B7D21E44-8C19-4F3A-B215-6E9D0A3C8F22" Bitness="always64">
+      <Shortcut Id="ApplicationStartMenuShortcut"
+                Name="PS5 FPKG Builder"
+                Description="PS5 FPKG Builder"
+                Target="[INSTALLFOLDER]PS5 FPKG Builder.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon.ico" />
+      <RemoveFolder Id="RemoveApplicationProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\PS5 FPKG Builder\Shortcuts"
+                     Name="StartMenuInstalled"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcutComponent" Directory="DesktopFolder" Guid="C8E32F55-9D2A-404B-C326-7F0E1B4D9A33" Bitness="always64">
+      <Shortcut Id="ApplicationDesktopShortcut"
+                Name="PS5 FPKG Builder"
+                Description="PS5 FPKG Builder"
+                Target="[INSTALLFOLDER]PS5 FPKG Builder.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon.ico" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\PS5 FPKG Builder\Shortcuts"
+                     Name="DesktopInstalled"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+  </Fragment>
+
+  <!-- Registry metadata & MSI-selected initial language -->
+  <Fragment>
+    <Component Id="RegistryMetadataComponent" Directory="INSTALLFOLDER" Guid="D9F43A66-AE3B-415C-D437-8A1F2C5E0B44" Bitness="always64">
+      <RegistryKey Root="HKLM" Key="SOFTWARE\PS5 FPKG Builder">
+        <RegistryValue Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <RegistryValue Name="Version" Type="string" Value="1.0.3" />
+      </RegistryKey>
+    </Component>
+
+    <!-- Written on interactive/fresh installs; skipped when AUTOUPDATE=1 so auto-updates preserve in-app user choice -->
+    <Component Id="RegistryLanguageChoiceComponent" Directory="INSTALLFOLDER" Guid="E0A54B77-BF4C-426D-E548-9B2A3D6F1C55" Bitness="always64" Condition="NOT AUTOUPDATE">
+      <RegistryKey Root="HKLM" Key="SOFTWARE\PS5 FPKG Builder">
+        <RegistryValue Name="DefaultLanguage" Type="string" Value="[APP_LANGUAGE]" KeyPath="yes" />
+        <RegistryValue Name="InstallNonce" Type="string" Value="[Date] [Time]" />
+      </RegistryKey>
+    </Component>
+  </Fragment>
+</Wix>
