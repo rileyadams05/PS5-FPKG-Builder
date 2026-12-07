@@ -1,0 +1,27 @@
+# .NET build output
+**/bin/
+**/obj/
+/publish/
+/installer/output/
+.vs/
+**/.vs/
+
+# Local IDE settings
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Root-level published runtime files
+/*.dll
+/*.exe
+/*.deps.json
+/*.runtimeconfig.json
+/runtimes/
+
+# Third-party binary dependencies (verify redistribution permission first)
+*.dll
+*.exe
+*.msi
+*.pfx
+*.snk
